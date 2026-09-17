@@ -1,3 +1,12 @@
+# Bryan Chung - HW 1: Fireball
+
+![](./screenshot1.png)
+![](./screenshot2.png)
+
+I wanted to go for a stylized, toon look with some additional effects. There are three spheres stacked on one another: one for the core fireball, one for an outer shell of flame, and one for the wind effect; all three share the same vertex shader, but have a unique fragment shader. The vertex shader stretches out the top of each sphere into a cone, then applies FBM noise that scrolls upwards. All three fragment shaders use similar noise and blend with a vertical gradient, then round the final alpha value for a clean flame shape, and also use a fresnel effect to add a color gradient to the flames. The outer wind effect also uses the same noise as the inner layers, but squashed vertically. Finally, the background is a mix between a vertical gradient and a fresnel, and changes depending on the fireball's color.
+
+---
+
 # HW 1: WebGL Fireball
 
 <p align="center">
