@@ -14,6 +14,12 @@ uniform mat4 u_ViewProj;    // The matrix that defines the camera's transformati
 
 uniform float u_Time;       // time
 
+uniform int u_Octaves;
+uniform float u_FreqNoise;
+uniform float u_AmpNoise;
+uniform float u_FreqFlame;
+uniform float u_AmpFlame;
+
 in vec4 vs_Pos;             // The array of vertex positions passed to the shader
 
 in vec4 vs_Nor;             // The array of vertex normals passed to the shader
@@ -52,17 +58,14 @@ void main()
     float sideDistort = triangle_wave(modelposition.y, 0.5 * cos(modelposition.y + 1.5 * u_Time) * sin(modelposition.y * 2.0), 0.9);
     modelposition.y = modelposition.y + vs_Nor.y * 0.85 * sideDistort;
 
-    // Animation applied "uniformly" to entire icosphere
-    float freq = 4.5;
-    float amp = 0.15;
-    
-    float wave = sin(modelposition.y * freq + u_Time * 2.0)
-                  * cos(modelposition.x * freq + u_Time * 1.5);
+    // Animation applied "uniformly" to entire icosphere    
+    float wave = sin(modelposition.y * u_FreqNoise + u_Time * 2.0)
+                  * cos(modelposition.x * u_FreqNoise + u_Time * 1.5);
                 
-    modelposition = modelposition + vs_Nor * amp * wave;    
+    modelposition = modelposition + vs_Nor * u_AmpNoise * wave;    
 
     // Flame top animation
-    float topNoise = fbm(modelposition.xyz, 3, 1.0, 3.0); 
+    float topNoise = fbm(modelposition.xyz, u_Octaves, u_FreqFlame, u_AmpFlame); 
     modelposition.y = (modelposition.y >= 0.0) ? (0.25 * modelposition.y) + topNoise * vs_Nor.y : modelposition.y;
 
     fs_LightVec = lightPos - modelposition;  // Compute the direction in which the light source lies

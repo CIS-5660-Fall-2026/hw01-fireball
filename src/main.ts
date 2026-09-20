@@ -18,6 +18,11 @@ import bgFragSource from './shaders/bg-frag.glsl?raw';
 // This will be referred to by dat.GUI's functions that add GUI elements.
 const controls = {
   tesselations: 5,
+  octaves: 3,
+  'Noise Freq': 4.5,
+  'Noise Amp': 0.15,
+  'Flame Freq': 1.0,
+  'Flame Amp': 3.0,
   'Primary Color': [255, 0, 0],
   'Secondary Color': [255, 255, 0],
   'Sky Color': [102, 102, 255],
@@ -39,10 +44,14 @@ function loadScene() {
 
 function resetScene() {
   controls.tesselations = 5;
+  controls.octaves = 3;
+  controls['Noise Freq'] = 4.5;
+  controls['Noise Amp'] = 0.15;
+  controls['Flame Freq'] = 1.0;
+  controls['Flame Amp'] = 3.0;
   controls['Primary Color'] = [255, 0, 0];
   controls['Secondary Color'] = [255, 255, 0];
   controls['Sky Color'] = [102, 102, 255];
-
   time = 0;
 }
 
@@ -62,6 +71,11 @@ function main() {
   // Add controls to the gui
   const gui = new DAT.GUI();
   gui.add(controls, 'tesselations', 0, 8).step(1);
+  gui.add(controls, 'octaves', 1, 8).step(1);
+  gui.add(controls, 'Noise Freq', 0.0, 10.0).step(0.01);
+  gui.add(controls, 'Noise Amp', 0.0, 10.0).step(0.01);
+  gui.add(controls, 'Flame Freq', 0.0, 10.0).step(0.01);
+  gui.add(controls, 'Flame Amp', 0.0, 10.0).step(0.01);
   gui.addColor(controls,'Primary Color');
   gui.addColor(controls, 'Secondary Color');
   gui.addColor(controls, 'Sky Color');
@@ -113,23 +127,17 @@ function main() {
     }
 
     // Background
-    // gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    // renderer.clear();
-
     gl.disable(gl.DEPTH_TEST);
     renderer.render(camera, bgShader, [square], time);
-    bgShader.setGeometryColorPrimary(toColor(controls['Sky Color']));
-    bgShader.setGeometryColorSecondary(toColor(controls['Sky Color']));
+    bgShader.setGeometryColor(toColor(controls['Sky Color']), toColor(controls['Sky Color']));
     gl.enable(gl.DEPTH_TEST);
 
     // Flame
-    // gl.enable(gl.CULL_FACE);
-    // gl.disable(gl.DEPTH_TEST);
-    // gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     renderer.render(camera, customShader, [icosphere],time);
-    customShader.setGeometryColorPrimary(toColor(controls['Primary Color']));
-    customShader.setGeometryColorSecondary(toColor(controls['Secondary Color']))
-
+    customShader.setGeometryColor(toColor(controls['Primary Color']), toColor(controls['Secondary Color']))
+    customShader.setOctaves(controls['octaves']);
+    customShader.setNoise(controls['Noise Freq'], controls['Noise Amp']);
+    customShader.setFlame(controls['Flame Freq'], controls['Flame Amp']);
     stats.end();
 
     // Tell the browser to call `tick` again whenever it renders a new frame
