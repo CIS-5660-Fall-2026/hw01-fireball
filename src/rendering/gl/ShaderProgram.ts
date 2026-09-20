@@ -28,7 +28,15 @@ class ShaderProgram {
   unifModel: WebGLUniformLocation;
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
-  unifColor: WebGLUniformLocation;
+  unifColorPrimary: WebGLUniformLocation;
+  unifColorSecondary: WebGLUniformLocation;
+  unifTime: WebGLUniformLocation;
+
+  unifOctaves: WebGLUniformLocation;
+  unifFreqNoise: WebGLUniformLocation;
+  unifAmpNoise:WebGLUniformLocation;
+  unifFreqFlame: WebGLUniformLocation;
+  unifAmpFlame: WebGLUniformLocation;
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -44,10 +52,19 @@ class ShaderProgram {
     this.attrPos = gl.getAttribLocation(this.prog, "vs_Pos");
     this.attrNor = gl.getAttribLocation(this.prog, "vs_Nor");
     this.attrCol = gl.getAttribLocation(this.prog, "vs_Col");
+
     this.unifModel      = gl.getUniformLocation(this.prog, "u_Model");
     this.unifModelInvTr = gl.getUniformLocation(this.prog, "u_ModelInvTr");
     this.unifViewProj   = gl.getUniformLocation(this.prog, "u_ViewProj");
-    this.unifColor      = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifColorPrimary = gl.getUniformLocation(this.prog, "u_ColorPrimary");
+    this.unifColorSecondary = gl.getUniformLocation(this.prog, "u_ColorSecondary");
+    this.unifTime       = gl.getUniformLocation(this.prog, "u_Time");
+
+    this.unifOctaves = gl.getUniformLocation(this.prog, "u_Octaves");
+    this.unifFreqNoise = gl.getUniformLocation(this.prog, "u_FreqNoise");
+    this.unifAmpNoise = gl.getUniformLocation(this.prog, "u_AmpNoise");
+    this.unifFreqFlame = gl.getUniformLocation(this.prog, "u_FreqFlame");
+    this.unifAmpFlame = gl.getUniformLocation(this.prog, "u_AmpFlame");
   }
 
   use() {
@@ -78,10 +95,47 @@ class ShaderProgram {
     }
   }
 
-  setGeometryColor(color: vec4) {
+  setGeometryColor(colorPrimary: vec4, colorSecondary: vec4) {
     this.use();
-    if (this.unifColor !== -1) {
-      gl.uniform4fv(this.unifColor, color);
+    if (this.unifColorPrimary !== -1) {
+      gl.uniform4fv(this.unifColorPrimary, colorPrimary);
+    }
+    if (this.unifColorSecondary !== -1) {
+      gl.uniform4fv(this.unifColorSecondary, colorSecondary);
+    }
+  }
+
+  setTime(time: number){
+    this.use();
+    if (this.unifTime !== -1) {
+      gl.uniform1f(this.unifTime, time);
+    }
+  }
+
+  setOctaves(octaves: number) {
+    this.use();
+    if(this.unifOctaves !== -1) {
+      gl.uniform1i(this.unifOctaves, octaves);
+    }
+  }
+
+  setNoise(freq: number, amp: number) {
+    this.use();
+    if (this.unifFreqNoise !== -1) {
+      gl.uniform1f(this.unifFreqNoise, freq);
+    }
+    if (this.unifAmpNoise !== -1) {
+      gl.uniform1f(this.unifAmpNoise, amp);
+    }
+  }
+
+  setFlame(freq: number, amp: number) {
+    this.use();
+    if (this.unifFreqFlame !== -1) {
+      gl.uniform1f(this.unifFreqFlame, freq);
+    }
+    if (this.unifAmpFlame !== -1) {
+      gl.uniform1f(this.unifAmpFlame, amp);
     }
   }
 
