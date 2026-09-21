@@ -1,4 +1,4 @@
-import {vec4, mat4} from 'gl-matrix';
+import {vec2, vec3, vec4, mat4} from 'gl-matrix';
 import Drawable from './Drawable';
 import {gl} from '../../globals';
 
@@ -29,6 +29,8 @@ class ShaderProgram {
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
   unifColor: WebGLUniformLocation;
+
+  private unifCache: Map<string, WebGLUniformLocation | null> = new Map();
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -83,6 +85,43 @@ class ShaderProgram {
     if (this.unifColor !== -1) {
       gl.uniform4fv(this.unifColor, color);
     }
+  }
+
+  private loc(name: string): WebGLUniformLocation | null {
+    if (!this.unifCache.has(name)) {
+      this.unifCache.set(name, gl.getUniformLocation(this.prog, name));
+    }
+    return this.unifCache.get(name);
+  }
+
+  setFloat(name: string, v: number) {
+    this.use();
+    const l = this.loc(name);
+    if (l !== null) gl.uniform1f(l, v);
+  }
+
+  setInt(name: string, v: number) {
+    this.use();
+    const l = this.loc(name);
+    if (l !== null) gl.uniform1i(l, v);
+  }
+
+  setVec2(name: string, v: vec2) {
+    this.use();
+    const l = this.loc(name);
+    if (l !== null) gl.uniform2fv(l, v);
+  }
+
+  setVec3(name: string, v: vec3) {
+    this.use();
+    const l = this.loc(name);
+    if (l !== null) gl.uniform3fv(l, v);
+  }
+
+  setMat4(name: string, m: mat4) {
+    this.use();
+    const l = this.loc(name);
+    if (l !== null) gl.uniformMatrix4fv(l, false, m);
   }
 
   draw(d: Drawable) {

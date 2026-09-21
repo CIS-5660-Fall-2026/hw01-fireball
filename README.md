@@ -1,60 +1,41 @@
 # HW 1: WebGL Fireball
 
+Yao Tang, CIS 5660 Fall 2026
+
+Live demo: https://yaotang23.github.io/hw01-fireball/
+
 <p align="center">
-  <img width="360" height="360" src="fireball.png">
+  <img width="800" src="screenshots/fireball.png">
 </p>
-<p align="center">(source: Aidan Gideon, CIS 5660 Fall 2025)</p>
 
-## Objective
-Get comfortable with using WebGL and its shaders to generate an interesting 3D, continuous surface using a multi-octave noise algorithm.
+<p align="center">
+  <img width="800" src="screenshots/explode.png">
+</p>
+<p align="center">(with "Explode Loop" turned on)</p>
 
+## What I did
 
-## Getting Started
-- __Fork__ this repository
-- Run `npm install` and `npm run dev` to set up the dependencies for this project
-- Under the Github repo settings, navigate to "Build and deployment" -> "Source", and select **GitHub Actions**
-- Push (or re-push) to `master`. The workflow will build your project and deploy it automatically. The project should be visible at http://username.github.io/repo-name.
+**Vertex shader** (`fireball-vert.glsl`). The icosphere is displaced along its normals by the sum of:
 
-## Assignment Details
-- You will alter the vertex and fragment shaders used to render the Icosphere so that it looks like a fireball.
-- Your vertex shader should apply a low-frequency, high-amplitude displacement of your sphere so as to make it less uniformly sphere-like. You might consider using a combination of sinusoidal functions for this purpose. We recommend a function of the form `f(x, y, z) = h` to displace your vertices along a vector, such as their surface normals.
-- Your vertex shader should also apply a higher-frequency, lower-amplitude layer of fractal Brownian motion to apply a finer level of distortion on top of the high-amplitude displacement.
-- Your fragment shader should apply a gradient of colors to your fireball's surface, where the fragment color is correlated in some way to the vertex shader's displacement.
-- Both the vertex and fragment shaders should alter their output based on a uniform time variable (i.e. they should be animated). You might consider making a constant animation that causes the fireball's surface to roil, or you could make an animation loop in which the fireball repeatedly explodes.
-- Across both shaders, you should make use of at least four of the functions discussed in the Toolbox Functions slides.
+- a low-frequency, high-amplitude layer made of a few sinusoids over (x, y, z) plus a triangle wave that sweeps a ridge up the sphere, all phase-shifted by time
+- a higher-frequency fBm layer (3D value noise, quintic interpolation, up to 8 octaves) sampled at `p * noiseScale` and advected along -y so the detail rises like flame
+- a "flame tongue" term that adds extra outward displacement near the top, weighted by `bias(0.3, smoothstep(-0.2, 1, y))`, and a small vertical stretch so the silhouette elongates upward
+- an optional explode loop: `sawtooth(t)` drives `impulse(k, x)`, which scales and offsets the displacement
 
-## Noise Application
-View your noise in action by applying it as a displacement on the surface of your icosahedron, giving your icosahedron a bumpy, cloud-like appearance. Simply take the noise value as a height, and offset the vertices along the icosahedron's surface normals. You are, of course, free to alter the way your noise perturbs your icosahedron's surface as you see fit; we are simply recommending an easy way to visualize your noise. You could even apply a couple of different noise functions to perturb your surface to make it even less spherical.
+Since the displacement is procedural I rebuild the normal with finite differences (evaluate the displaced surface at two nearby tangent points and take the cross product), so shading follows the real shape instead of the sphere.
 
-In order to animate the vertex displacement, use time as the third dimension or as some offset to the (x, y, z) input to the noise function. Pass the current time since start of program as a uniform to the shaders.
+**Fragment shader** (`fireball-frag.glsl`). The interpolated displacement is remapped to a "heat" value: recessed parts are hot, protruding tongues are cool. Heat goes through `bias` and `gain`, gets a bit of time-varying fBm flicker, then picks a color from a three-stop gradient (outer, mid, core). Shading is mostly emissive with a small `N·V` term, a faint Lambert term, and a Fresnel rim that fades toward the outer color. The explode envelope pushes the color toward the core color, and a `parabola(sawtooth(t))` gives a slow heartbeat.
 
-For both visual impact and debugging help, also apply color to your geometry using the noise value at each point. There are several ways to do this. For example, you might use the noise value to create UV coordinates to read from a texture (say, a simple gradient image), or just compute the color by hand by lerping between values.
+**Toolbox functions used:** bias, gain, smoothstep, triangle wave, sawtooth wave, impulse, parabola, plus fBm.
 
-## Interactivity
-Using dat.GUI, make at least THREE aspects of your demo interactive variables. For example, you could add a slider to adjust the strength or scale of the noise, change the number of noise octaves, etc.
+**GUI** (dat.GUI): tesselations, speed, bulge amplitude, noise scale, noise amplitude, noise octaves, flame rise, explode loop toggle, the three gradient colors, background toggle, and a "Reset to Defaults" button.
 
-Add a button that will restore your fireball to some nice-looking (courtesy of your art direction) defaults.
+**Extra spice: background.** A fullscreen quad is drawn first with depth writes off. Each pixel reconstructs its world-space view ray from the inverse view-projection matrix, so the sky rotates with the camera. The ray samples a drifting fBm nebula and a hashed twinkling starfield, and a warm glow is added around the fireball's projected screen position (tinted with the current mid/outer colors).
 
-## Extra Spice
-Choose one of the following options:
+## Running
 
-- Background (easy-hard depending on how fancy you get): Add an interesting background or a more complex scene to place your fireball in so it's not floating in a black void
-- Custom mesh (easy): Figure out how to import a custom mesh rather than using an icosahedron for a fancy-shaped cloud.
-- Mouse interactivity (medium): Find out how to get the current mouse position in your scene and use it to deform your cloud, such that users can deform the cloud with their cursor.
-- Music (hard): Figure out a way to use music to drive your noise animation in some way, such that your noise cloud appears to dance.
-
-## Submission
-1. Create a pull request to this repository with your completed code.
-2. Update README.md to contain a solid description of your project with a screenshot of some visuals, and a link to your live demo.
-3. Submit the link to your pull request on Gradescope, and add a comment to your submission with a hyperlink to your live demo.
-4. Include a link to your live site.
-
-## Resources
-- Javascript modules https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import
-- Typescript https://www.typescriptlang.org/docs/home.html
-- dat.gui https://workshop.chromeexperiments.com/examples/gui/
-- glMatrix http://glmatrix.net/docs/
-- WebGL
-  - Interfaces https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API
-  - Types https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Types
-  - Constants https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Constants
+```bash
+npm install
+npm run dev
+npm run build
+```
