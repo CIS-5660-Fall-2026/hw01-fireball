@@ -4,6 +4,9 @@
   <img src="customFireball.png">
 </p>
 
+Interactive Demo:
+https://nchortek.github.io/hw01-fireball/
+
 ## Nathan Chortek | Submission Details
 
 ### Features Implemented
