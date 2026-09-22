@@ -17,7 +17,7 @@ out float fs_Axis;
 out float fs_Tail;
 out float fs_Lobe;
 out float fs_Displacement;
-out float fs_Gap;
+out float fs_Pattern;
 
 vec3 random(vec3 p)
 {
@@ -101,7 +101,7 @@ void main()
     fs_Displacement = u_ShapeAmplitude * lowWave + u_NoiseAmplitude * detail * flameStrength;
     meteor += normal * fs_Displacement;
 
-    fs_Gap = 0.5 + perlin(sphere * 3.0 + meteorAxis * time * 2.0);
+    fs_Pattern = 0.5 + perlin(sphere * 3.0 + meteorAxis * time * 2.0);
 
     gl_Position = u_ViewProj * u_Model * vec4(meteor, 1.0);
 }
