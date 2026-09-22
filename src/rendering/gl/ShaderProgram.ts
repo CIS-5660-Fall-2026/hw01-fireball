@@ -1,4 +1,4 @@
-import {vec4, mat4} from 'gl-matrix';
+import {vec2, vec4, mat4} from 'gl-matrix';
 import Drawable from './Drawable';
 import {gl} from '../../globals';
 
@@ -28,7 +28,14 @@ class ShaderProgram {
   unifModel: WebGLUniformLocation;
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
+  unifViewProjInv: WebGLUniformLocation;
   unifColor: WebGLUniformLocation;
+  unifTime: WebGLUniformLocation;
+  unifShoot: WebGLUniformLocation;
+
+  unifResolution: WebGLUniformLocation;
+  unifWobble: WebGLUniformLocation;
+  unifNoise: WebGLUniformLocation;
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -47,7 +54,17 @@ class ShaderProgram {
     this.unifModel      = gl.getUniformLocation(this.prog, "u_Model");
     this.unifModelInvTr = gl.getUniformLocation(this.prog, "u_ModelInvTr");
     this.unifViewProj   = gl.getUniformLocation(this.prog, "u_ViewProj");
-    this.unifColor      = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifViewProjInv   = gl.getUniformLocation(this.prog, "u_ViewProjInv");
+
+    this.unifResolution = gl.getUniformLocation(this.prog, "u_Resolution");
+    this.unifColor      = gl.getUniformLocation(this.prog, "u_Temperature");
+    this.unifTime      = gl.getUniformLocation(this.prog, "u_Time");
+    this.unifShoot      = gl.getUniformLocation(this.prog, "u_ShootTime");
+
+    this.unifWobble     = gl.getUniformLocation(this.prog, "u_Wobble");
+    this.unifNoise      = gl.getUniformLocation(this.prog, "u_Noise");
+
+
   }
 
   use() {
@@ -76,13 +93,53 @@ class ShaderProgram {
     if (this.unifViewProj !== -1) {
       gl.uniformMatrix4fv(this.unifViewProj, false, vp);
     }
+    if (this.unifViewProjInv !== -1) {
+      let viewinv: mat4 = mat4.create();
+      mat4.transpose(viewinv, vp);
+      gl.uniformMatrix4fv(this.unifViewProjInv, false, viewinv);
+    }
   }
 
-  setGeometryColor(color: vec4) {
+  setGeometryTemp(heat :GLfloat) {
     this.use();
     if (this.unifColor !== -1) {
-      gl.uniform4fv(this.unifColor, color);
+      gl.uniform1f(this.unifColor, heat);
     }
+  }
+
+  setTime(time : GLfloat){
+    this.use();
+    if(this.unifTime !== -1){
+      gl.uniform1f(this.unifTime, time);
+    }
+  }
+
+  setShoot(time : GLfloat){
+    this.use();
+    if(this.unifShoot !== -1){
+      gl.uniform1f(this.unifShoot, time);
+    }
+  }
+
+  setResolution(res : vec2){
+    this.use();
+    if(this.unifResolution !== -1){
+      gl.uniform2fv(this.unifResolution, res);
+    }
+  }
+
+  setWobble(wobble : GLfloat){
+    this.use();
+    if(this.unifTime !== -1){
+      gl.uniform1f(this.unifWobble, wobble);
+    }
+  }
+
+  setNoise(type : GLint){
+    this.use();
+    if(this.unifNoise !== -1){
+      gl.uniform1i(this.unifNoise, type);
+    } 
   }
 
   draw(d: Drawable) {

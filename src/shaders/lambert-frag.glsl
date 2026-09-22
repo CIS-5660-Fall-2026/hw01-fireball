@@ -1,40 +1,35 @@
-#version 300 es
-
-// This is a fragment shader. If you've opened this file first, please
-// open and read lambert.vert.glsl before reading on.
-// Unlike the vertex shader, the fragment shader actually does compute
-// the shading of geometry. For every pixel in your program's output
-// screen, the fragment shader is run for every bit of geometry that
-// particular pixel overlaps. By implicitly interpolating the position
-// data passed into the fragment shader by the vertex shader, the fragment shader
-// can compute what color to apply to its pixel based on things like vertex
-// position, light position, and vertex color.
-precision highp float;
-
-uniform vec4 u_Color; // The color with which to render this instance of geometry.
-
+uniform float u_Temperature;
 // These are the interpolated values out of the rasterizer, so you can't know
 // their specific values without knowing the vertices that contributed to them
 in vec4 fs_Nor;
 in vec4 fs_LightVec;
 in vec4 fs_Col;
+in vec4 fs_Pos;
 
+in float fs_Wobble;
+in float fs_Noise;
 out vec4 out_Col; // This is the final output color that you will see on your
                   // screen for the pixel that is currently being processed.
 
 void main()
 {
-    // Material base color (before shading)
-        vec4 diffuseColor = u_Color;
+
+        float chosen_noise = fs_Noise;
+
+        float cooloff = clamped_remap(distance(fs_Pos.xyz, vec3(0.,0., -.6)), 0., 2., 0.00001, 1.);
+        float temp = cooloff * (remap( chosen_noise, 0., 1., u_Temperature, -50.));
+
+        vec3 heat = kelvinToColor(temp);
+        vec4 diffuseColor = vec4(0.95 * heat, 1.);
 
         // Calculate the diffuse term for Lambert shading
         float diffuseTerm = dot(normalize(fs_Nor), normalize(fs_LightVec));
         // Avoid negative lighting values
         // diffuseTerm = clamp(diffuseTerm, 0, 1);
 
-        float ambientTerm = 0.2;
-
-        float lightIntensity = diffuseTerm + ambientTerm;   //Add a small float value to the color multiplier
+        float ambientTerm = 1.;
+        diffuseTerm = 0.;
+        float lightIntensity = max(0.,diffuseTerm) + ambientTerm;   //Add a small float value to the color multiplier
                                                             //to simulate ambient lighting. This ensures that faces that are not
                                                             //lit by our point light are not completely black.
 
