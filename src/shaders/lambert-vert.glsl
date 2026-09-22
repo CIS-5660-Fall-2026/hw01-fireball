@@ -1,53 +1,107 @@
 #version 300 es
 
-//This is a vertex shader. While it is called a "shader" due to outdated conventions, this file
-//is used to apply matrix transformations to the arrays of vertex data passed to it.
-//Since this code is run on your GPU, each vertex is transformed simultaneously.
-//If it were run on your CPU, each vertex would have to be processed in a FOR loop, one at a time.
-//This simultaneous transformation allows your program to run much faster, especially when rendering
-//geometry with millions of vertices.
+uniform mat4 u_Model;
+uniform mat4 u_ViewProj;
+uniform float u_Time;
+uniform float u_ShapeAmplitude;
+uniform float u_NoiseAmplitude;
+uniform float u_RoilSpeed;
+uniform int u_NoiseOctaves;
+uniform float u_TailLength;
+uniform float u_TailWidth;
 
-uniform mat4 u_Model;       // The matrix that defines the transformation of the
-                            // object we're rendering. In this assignment,
-                            // this will be the result of traversing your scene graph.
+in vec4 vs_Pos;
+in vec4 vs_Nor;
 
-uniform mat4 u_ModelInvTr;  // The inverse transpose of the model matrix.
-                            // This allows us to transform the object's normals properly
-                            // if the object has been non-uniformly scaled.
+out float fs_Axis;
+out float fs_Tail;
+out float fs_Lobe;
+out float fs_Displacement;
+out float fs_Pattern;
 
-uniform mat4 u_ViewProj;    // The matrix that defines the camera's transformation.
-                            // We've written a static matrix for you to use for HW2,
-                            // but in HW3 you'll have to generate one yourself
+vec3 random(vec3 p)
+{
+    vec3 seed = vec3(
+        dot(p, vec3(127.1, 311.7, 74.7)),
+        dot(p, vec3(269.5, 183.3, 246.1)),
+        dot(p, vec3(113.5, 271.9, 124.6))
+    );
+    return normalize(fract(sin(seed) * 43758.5) * 2.0 - 1.0);
+}
 
-in vec4 vs_Pos;             // The array of vertex positions passed to the shader
+float perlin(vec3 p)
+{
+    vec3 cell = floor(p);
+    vec3 point = fract(p);
+    vec3 fade = point * point * point * (point * (point * 6.0 - 15.0) + 10.0);
 
-in vec4 vs_Nor;             // The array of vertex normals passed to the shader
+    float x00 = mix(
+        dot(random(cell), point),
+        dot(random(cell + vec3(1.0, 0.0, 0.0)), point - vec3(1.0, 0.0, 0.0)),
+        fade.x
+    );
+    float x10 = mix(
+        dot(random(cell + vec3(0.0, 1.0, 0.0)), point - vec3(0.0, 1.0, 0.0)),
+        dot(random(cell + vec3(1.0, 1.0, 0.0)), point - vec3(1.0, 1.0, 0.0)),
+        fade.x
+    );
+    float x01 = mix(
+        dot(random(cell + vec3(0.0, 0.0, 1.0)), point - vec3(0.0, 0.0, 1.0)),
+        dot(random(cell + vec3(1.0, 0.0, 1.0)), point - vec3(1.0, 0.0, 1.0)),
+        fade.x
+    );
+    float x11 = mix(
+        dot(random(cell + vec3(0.0, 1.0, 1.0)), point - vec3(0.0, 1.0, 1.0)),
+        dot(random(cell + vec3(1.0, 1.0, 1.0)), point - vec3(1.0, 1.0, 1.0)),
+        fade.x
+    );
 
-in vec4 vs_Col;             // The array of vertex colors passed to the shader.
+    return mix(mix(x00, x10, fade.y), mix(x01, x11, fade.y), fade.z);
+}
 
-out vec4 fs_Nor;            // The array of normals that has been transformed by u_ModelInvTr. This is implicitly passed to the fragment shader.
-out vec4 fs_LightVec;       // The direction in which our virtual light lies, relative to each vertex. This is implicitly passed to the fragment shader.
-out vec4 fs_Col;            // The color of each vertex. This is implicitly passed to the fragment shader.
+float fbm(vec3 p)
+{
+    float sum = 0.0;
+    float weight = 0.5;
 
-const vec4 lightPos = vec4(5, 5, 3, 1); //The position of our virtual light, which is used to compute the shading of
-                                        //the geometry in the fragment shader.
+    for (int i = 0; i < 8; ++i)
+    {
+        if (i >= u_NoiseOctaves) break;
+        sum += perlin(p) * weight;
+        p = p * 2.0 + vec3(5.0);
+        weight *= 0.5;
+    }
+
+    return sum;
+}
 
 void main()
 {
-    fs_Col = vs_Col;                         // Pass the vertex colors to the fragment shader for interpolation
+    vec3 sphere = vs_Pos.xyz;
+    vec3 normal = normalize(vs_Nor.xyz);
+    vec3 meteorAxis = normalize(vec3(2.0, -1.0, 0.0));
+    float time = u_Time * u_RoilSpeed;
 
-    mat3 invTranspose = mat3(u_ModelInvTr);
-    fs_Nor = vec4(invTranspose * vec3(vs_Nor), 0);          // Pass the vertex normals to the fragment shader for interpolation.
-                                                            // Transform the geometry's normals by the inverse transpose of the
-                                                            // model matrix. This is necessary to ensure the normals remain
-                                                            // perpendicular to the surface after the surface is transformed by
-                                                            // the model matrix.
+    fs_Axis = dot(sphere, meteorAxis);
+    fs_Tail = smoothstep(0.0, 1.0, -fs_Axis);
 
+    vec3 side = sphere - meteorAxis * fs_Axis;
+    vec3 across = normalize(cross(meteorAxis, vec3(0.0, 0.0, 1.0)));
+    vec3 around = normalize(cross(meteorAxis, across));
+    float angle = atan(dot(side, around), dot(side, across));
 
-    vec4 modelposition = u_Model * vs_Pos;   // Temporarily store the transformed vertex positions for use below
+    fs_Lobe = 0.5 + 0.5 * cos(angle * 3.0);
+    float width = mix(1.0, u_TailWidth, fs_Tail * fs_Tail);
+    float length = u_TailLength * fs_Tail * fs_Tail * mix(0.75, 1.0, fs_Lobe);
+    vec3 meteor = meteorAxis * fs_Axis + side * width - meteorAxis * length;  // actual position
 
-    fs_LightVec = lightPos - modelposition;  // Compute the direction in which the light source lies
+    float lowWave = 0.5 * (sin(fs_Axis * 4.0 + time * 2.0 + sphere.z * 2.0) + cos(sphere.y * 2.0 - time));  // low-frequency
+    float detail = fbm(sphere * 4.0 + meteorAxis * time);  // high-frequency FBM
+    float flameStrength = mix(0.5, 1.5, fs_Tail);  // try 0.5 - 10.5
+    fs_Displacement = u_ShapeAmplitude * lowWave + u_NoiseAmplitude * detail * flameStrength;
+    meteor += normal * fs_Displacement;
 
-    gl_Position = u_ViewProj * modelposition;// gl_Position is a built-in variable of OpenGL which is
-                                             // used to render the final positions of the geometry's vertices
+    fs_Pattern = 0.5 + perlin(sphere * 3.0 + meteorAxis * time * 2.0);
+
+    gl_Position = u_ViewProj * u_Model * vec4(meteor, 1.0);
 }
