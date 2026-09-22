@@ -1,43 +1,56 @@
 #version 300 es
 
-// This is a fragment shader. If you've opened this file first, please
-// open and read lambert.vert.glsl before reading on.
-// Unlike the vertex shader, the fragment shader actually does compute
-// the shading of geometry. For every pixel in your program's output
-// screen, the fragment shader is run for every bit of geometry that
-// particular pixel overlaps. By implicitly interpolating the position
-// data passed into the fragment shader by the vertex shader, the fragment shader
-// can compute what color to apply to its pixel based on things like vertex
-// position, light position, and vertex color.
 precision highp float;
 
-uniform vec4 u_Color; // The color with which to render this instance of geometry.
+uniform vec4 u_Color;  // Unused in this new code
+uniform vec3 u_InnerColor;
+uniform vec3 u_MiddleColor;
+uniform vec3 u_OuterColor;
+uniform vec3 u_HeadColor;
+uniform float u_Time;
+uniform float u_ShapeAmplitude;
+uniform float u_NoiseAmplitude;
+uniform float u_RoilSpeed;
 
-// These are the interpolated values out of the rasterizer, so you can't know
-// their specific values without knowing the vertices that contributed to them
-in vec4 fs_Nor;
-in vec4 fs_LightVec;
-in vec4 fs_Col;
+in float fs_Axis;
+in float fs_Tail;
+in float fs_Lobe;
+in float fs_Displacement;
+in float fs_Gap;
 
-out vec4 out_Col; // This is the final output color that you will see on your
-                  // screen for the pixel that is currently being processed.
+out vec4 out_Col;
+
+float parabola(float x)
+{
+    return 2.5 * x * (1.0 - x);  // 4.0
+}
 
 void main()
 {
-    // Material base color (before shading)
-        vec4 diffuseColor = u_Color;
+    float tip = mix(-0.5, -0.75, fs_Lobe);
+    if (fs_Axis < tip) discard;
 
-        // Calculate the diffuse term for Lambert shading
-        float diffuseTerm = dot(normalize(fs_Nor), normalize(fs_LightVec));
-        // Avoid negative lighting values
-        // diffuseTerm = clamp(diffuseTerm, 0, 1);
+    float threshold = mix(0.25, 0.6, smoothstep(0.25, 1.0, fs_Tail));
+    if (fs_Tail > 0.25 && fs_Gap < threshold) discard;
 
-        float ambientTerm = 0.2;
+    float range = max(u_ShapeAmplitude + u_NoiseAmplitude, 0.05);
+    float height = smoothstep(-range, range, fs_Displacement);
+    float head = smoothstep(-0.25, 0.75, fs_Axis);
+    float movingBand = 0.5 + 0.5 * sin(fs_Axis * 4.0 + u_Time * u_RoilSpeed * 2.0);
 
-        float lightIntensity = diffuseTerm + ambientTerm;   //Add a small float value to the color multiplier
-                                                            //to simulate ambient lighting. This ensures that faces that are not
-                                                            //lit by our point light are not completely black.
+    float colorLabel = clamp(head * 0.5 + height * 0.5 + parabola(height) * movingBand * 0.25 + (fs_Gap - 0.5) * 0.5, 0.0, 1.0);  // which color + small transition area
 
-        // Compute final shaded color
-        out_Col = vec4(diffuseColor.rgb * lightIntensity, diffuseColor.a);
+    //vec3 inner = mix(u_Color.rgb, u_InnerColor, 0.5);
+    //vec3 middle = mix(u_Color.rgb, u_MiddleColor, 0.5);
+    vec3 inner = u_InnerColor;
+    vec3 middle = u_MiddleColor;
+    vec3 outer = u_OuterColor;
+    vec3 headCol = u_HeadColor;
+
+    vec3 color = inner;
+    color = mix(color, middle, smoothstep(0.25, 0.3, colorLabel));
+    color = mix(color, outer, smoothstep(0.5, 0.55, colorLabel));
+    color = mix(color, headCol, smoothstep(0.75, 0.8, colorLabel));
+
+    out_Col = vec4(color, u_Color.a);
 }
