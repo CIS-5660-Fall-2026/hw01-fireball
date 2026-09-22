@@ -29,6 +29,15 @@ class ShaderProgram {
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
   unifColor: WebGLUniformLocation;
+  unifTime:  WebGLUniformLocation;
+  unifTheme: WebGLUniformLocation;
+  unifSpeed: WebGLUniformLocation;
+  unifWobble: WebGLUniformLocation;
+  unifFbmAmp: WebGLUniformLocation;
+  unifFbmFreq: WebGLUniformLocation;
+  unifHeat: WebGLUniformLocation;
+  unifAspect: WebGLUniformLocation;
+  unifGlow: WebGLUniformLocation;
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -48,6 +57,15 @@ class ShaderProgram {
     this.unifModelInvTr = gl.getUniformLocation(this.prog, "u_ModelInvTr");
     this.unifViewProj   = gl.getUniformLocation(this.prog, "u_ViewProj");
     this.unifColor      = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifTime       = gl.getUniformLocation(this.prog, "u_Time");
+    this.unifTheme      = gl.getUniformLocation(this.prog, "u_Theme");
+    this.unifSpeed      = gl.getUniformLocation(this.prog, "u_Speed");
+    this.unifWobble     = gl.getUniformLocation(this.prog, "u_Wobble");
+    this.unifFbmAmp     = gl.getUniformLocation(this.prog, "u_FbmAmp");
+    this.unifFbmFreq    = gl.getUniformLocation(this.prog, "u_FbmFreq");
+    this.unifHeat       = gl.getUniformLocation(this.prog, "u_Heat");
+    this.unifAspect     = gl.getUniformLocation(this.prog, "u_Aspect");
+    this.unifGlow       = gl.getUniformLocation(this.prog, "u_Glow");
   }
 
   use() {
@@ -82,6 +100,69 @@ class ShaderProgram {
     this.use();
     if (this.unifColor !== -1) {
       gl.uniform4fv(this.unifColor, color);
+    }
+  }
+
+  setTime(time: number) {
+    this.use();
+    if (this.unifTime !== -1) {
+      gl.uniform1f(this.unifTime, time);
+    }
+  }
+
+  setTheme(theme: number) {
+    this.use();
+    if (this.unifTheme !== -1) {
+      gl.uniform1i(this.unifTheme, theme);
+    }
+  }
+
+  setSpeed(speed: number) {
+    this.use();
+    if (this.unifSpeed !== -1) {
+      gl.uniform1f(this.unifSpeed, speed);
+    }
+  }
+
+  setWobble(wobble: number) {
+    this.use();
+    if (this.unifWobble !== -1) {
+      gl.uniform1f(this.unifWobble, wobble);
+    }
+  }
+
+  setFbmAmp(amp: number) {
+    this.use();
+    if (this.unifFbmAmp !== -1) {
+      gl.uniform1f(this.unifFbmAmp, amp);
+    }
+  }
+
+  setFbmFreq(freq: number) {
+    this.use();
+    if (this.unifFbmFreq !== -1) {
+      gl.uniform1f(this.unifFbmFreq, freq);
+    }
+  }
+
+  setHeat(heat: number) {
+    this.use();
+    if (this.unifHeat !== -1) {
+      gl.uniform1f(this.unifHeat, heat);
+    }
+  }
+
+  setAspect(aspect: number) {
+    this.use();
+    if (this.unifAspect !== -1) {
+      gl.uniform1f(this.unifAspect, aspect);
+    }
+  }
+  
+  setGlow(glow: number) {
+    this.use();
+    if (this.unifGlow !== -1) {
+      gl.uniform1f(this.unifGlow, glow);
     }
   }
 
