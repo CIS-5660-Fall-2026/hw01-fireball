@@ -18,22 +18,42 @@ uniform mat4 u_ModelInvTr;  // The inverse transpose of the model matrix.
 uniform mat4 u_ViewProj;    // The matrix that defines the camera's transformation.
                             // We've written a static matrix for you to use for HW2,
                             // but in HW3 you'll have to generate one yourself
+uniform float u_Time; 
 
-in vec4 vs_Pos;             // The array of vertex positions passed to the shader
+uniform float u_TimeScale; // noise scroll rate along x
+uniform float u_TrailWidthBias; // How round the front of the fireball is
+uniform float u_MinLength; // Min length of the tail
+uniform float u_MaxLength; // Max length of the tail
+uniform float u_PulseFreq; // Rate at which we alternate between lengths
+uniform float u_Twists; // N*PI rotations around the center from start->end
+uniform float u_TwistSpeed; // Speed at which we rotate
+uniform float u_NoiseScale; // Scale of noise offset
+uniform int u_Octaves; // Number of octaves in FBM noise
 
+in vec4 vs_Pos; 
 in vec4 vs_Nor;             // The array of vertex normals passed to the shader
-
 in vec4 vs_Col;             // The array of vertex colors passed to the shader.
 
+out vec4 fs_Pos;
 out vec4 fs_Nor;            // The array of normals that has been transformed by u_ModelInvTr. This is implicitly passed to the fragment shader.
 out vec4 fs_LightVec;       // The direction in which our virtual light lies, relative to each vertex. This is implicitly passed to the fragment shader.
 out vec4 fs_Col;            // The color of each vertex. This is implicitly passed to the fragment shader.
+out float fs_MaxDist; // Max distance of a vert in the -x direction
+out float fs_Noise; // Normal offset noise
 
-const vec4 lightPos = vec4(5, 5, 3, 1); //The position of our virtual light, which is used to compute the shading of
+#include "./common.glsl"
+
+const vec4 lightPos = vec4(5, 0, 0, 1); //The position of our virtual light, which is used to compute the shading of
                                         //the geometry in the fragment shader.
+
+
+float sinTime(float amp, float freq) {
+    return (sin(u_Time * freq) * 0.5f + 0.5f) * amp;
+}
 
 void main()
 {
+    // --- <BOILERPLATE> ---
     fs_Col = vs_Col;                         // Pass the vertex colors to the fragment shader for interpolation
 
     mat3 invTranspose = mat3(u_ModelInvTr);
@@ -43,11 +63,46 @@ void main()
                                                             // perpendicular to the surface after the surface is transformed by
                                                             // the model matrix.
 
-
     vec4 modelposition = u_Model * vs_Pos;   // Temporarily store the transformed vertex positions for use below
 
     fs_LightVec = lightPos - modelposition;  // Compute the direction in which the light source lies
+    // --- </BOILERPLATE> ---
 
+    // Pulse width/length
+    float trailWidth =  mix(1.f, 0.1f, sinTime(1.f, u_PulseFreq));
+    float trailLength =  mix(u_MinLength, u_MaxLength, sinTime(1.f, u_PulseFreq));
+    fs_MaxDist = u_MaxLength * 0.75;
+
+    // Get scale based on x pos
+    float xPosBlend = vs_Pos.x/2.f + 0.5f;  // [0-1] in x
+    xPosBlend = bias(xPosBlend, u_TrailWidthBias);
+
+    // Twist in XY plane
+    vec3 twistP = vs_Pos.xyz;
+    float angle = mix(0.f, u_Twists*3.14, xPosBlend) + u_Time * u_TwistSpeed;
+    twistP.yz = rotatePoint2d(twistP.yz, vec2(0.f), angle);
+
+    // Warp- offset 
+    float noiseOffset = fbm3D(vs_Pos.xyz * 0.5f, u_Octaves) * 1.2f;
+
+    // Sample noise
+    vec3 timeOffset = vec3(u_Time * u_TimeScale, 0.f, 0.f);
+    float noise = fbm3D(twistP.xyz * u_NoiseScale + timeOffset + noiseOffset, u_Octaves)*0.5f + 0.5f;
+    fs_Noise = noise;
+
+    // Split normals- along x, and yz
+    vec3 n = normalize(vs_Nor.xyz);
+    vec3 xN = vec3(n.x, 0.f, 0.f);
+    vec3 yzN = vec3(0.f, n.y, n.z);
+
+    float xStretch = mix(trailLength, 1.f, bias(xPosBlend, 0.5f)); 
+    float yzStretch = mix(trailWidth, 1.f, bias(xPosBlend, 0.07f));
+
+    // Offset normals
+    modelposition.xyz += (xN * xStretch + yzN * yzStretch) * noise;
+    fs_Pos = modelposition;
+
+    // output screenspace position
     gl_Position = u_ViewProj * modelposition;// gl_Position is a built-in variable of OpenGL which is
                                              // used to render the final positions of the geometry's vertices
 }
