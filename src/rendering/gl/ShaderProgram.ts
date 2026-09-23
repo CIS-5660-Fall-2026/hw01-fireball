@@ -1,4 +1,4 @@
-import {vec4, mat4} from 'gl-matrix';
+import {vec3, vec4, mat4} from 'gl-matrix';
 import Drawable from './Drawable';
 import {gl} from '../../globals';
 
@@ -29,6 +29,13 @@ class ShaderProgram {
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
   unifColor: WebGLUniformLocation;
+  unifTime: WebGLUniformLocation;
+  unifCamPos: WebGLUniformLocation;
+  unifOctaves: WebGLUniformLocation;
+  unifColor1: WebGLUniformLocation;
+  unifColor2: WebGLUniformLocation;
+  unifColor3: WebGLUniformLocation;
+  unifVertOctaves: WebGLUniformLocation;
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -48,6 +55,13 @@ class ShaderProgram {
     this.unifModelInvTr = gl.getUniformLocation(this.prog, "u_ModelInvTr");
     this.unifViewProj   = gl.getUniformLocation(this.prog, "u_ViewProj");
     this.unifColor      = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifTime = gl.getUniformLocation(this.prog, "u_Time");
+    this.unifCamPos = gl.getUniformLocation(this.prog, "u_CamPos");
+    this.unifOctaves = gl.getUniformLocation(this.prog, "u_Octaves");
+    this.unifColor1 = gl.getUniformLocation(this.prog, "u_ColorOne");
+    this.unifColor2 = gl.getUniformLocation(this.prog, "u_ColorTwo");
+    this.unifColor3 = gl.getUniformLocation(this.prog, "u_ColorThree");
+    this.unifVertOctaves = gl.getUniformLocation(this.prog, "u_VertOctaves");
   }
 
   use() {
@@ -83,6 +97,33 @@ class ShaderProgram {
     if (this.unifColor !== -1) {
       gl.uniform4fv(this.unifColor, color);
     }
+  }
+
+  setTime(time: GLfloat) {
+    this.use();
+    gl.uniform1f(this.unifTime, time);
+  }
+
+  setCamPos(camPos: vec3) {
+    this.use();
+    gl.uniform3fv(this.unifCamPos, camPos);
+  }
+
+  setOctaves(octaves: GLint) {
+    this.use();
+    gl.uniform1i(this.unifOctaves, octaves);
+  }
+
+  setColors(color1: vec3, color2: vec3, color3: vec3) {
+    this.use();
+    gl.uniform3fv(this.unifColor1, color1);
+    gl.uniform3fv(this.unifColor2, color2);
+    gl.uniform3fv(this.unifColor3, color3);
+  }
+
+  setVertOctaves(vertOctaves: GLint) {
+    this.use();
+    gl.uniform1i(this.unifVertOctaves, vertOctaves);
   }
 
   draw(d: Drawable) {
