@@ -1,6 +1,6 @@
-import {vec4, mat4} from 'gl-matrix';
-import Drawable from './Drawable';
-import {gl} from '../../globals';
+import { vec4, mat4, vec3 } from "gl-matrix";
+import Drawable from "./Drawable";
+import { gl } from "../../globals";
 
 var activeProgram: WebGLProgram = null;
 
@@ -16,7 +16,7 @@ export class Shader {
       throw gl.getShaderInfoLog(this.shader);
     }
   }
-};
+}
 
 class ShaderProgram {
   prog: WebGLProgram;
@@ -29,6 +29,12 @@ class ShaderProgram {
   unifModelInvTr: WebGLUniformLocation;
   unifViewProj: WebGLUniformLocation;
   unifColor: WebGLUniformLocation;
+  unifFrame: WebGLUniformLocation;
+  unifCamPos: WebGLUniformLocation;
+  unifStep: WebGLUniformLocation;
+  unifScale: WebGLUniformLocation;
+  unifOctaves: WebGLUniformLocation;
+  unifSinEffect: WebGLUniformLocation;
 
   constructor(shaders: Array<Shader>) {
     this.prog = gl.createProgram();
@@ -44,10 +50,16 @@ class ShaderProgram {
     this.attrPos = gl.getAttribLocation(this.prog, "vs_Pos");
     this.attrNor = gl.getAttribLocation(this.prog, "vs_Nor");
     this.attrCol = gl.getAttribLocation(this.prog, "vs_Col");
-    this.unifModel      = gl.getUniformLocation(this.prog, "u_Model");
+    this.unifModel = gl.getUniformLocation(this.prog, "u_Model");
     this.unifModelInvTr = gl.getUniformLocation(this.prog, "u_ModelInvTr");
-    this.unifViewProj   = gl.getUniformLocation(this.prog, "u_ViewProj");
-    this.unifColor      = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifViewProj = gl.getUniformLocation(this.prog, "u_ViewProj");
+    this.unifColor = gl.getUniformLocation(this.prog, "u_Color");
+    this.unifFrame = gl.getUniformLocation(this.prog, "u_Frame");
+    this.unifCamPos = gl.getUniformLocation(this.prog, "u_CamPos");
+    this.unifStep = gl.getUniformLocation(this.prog, "u_Step");
+    this.unifScale = gl.getUniformLocation(this.prog, "u_Scale");
+    this.unifOctaves = gl.getUniformLocation(this.prog, "u_Octaves");
+    this.unifSinEffect = gl.getUniformLocation(this.prog, "u_SinEffect");
   }
 
   use() {
@@ -78,6 +90,28 @@ class ShaderProgram {
     }
   }
 
+  setFrameNum(f: number) {
+    this.use();
+    if (this.unifFrame !== -1) {
+      gl.uniform1ui(this.unifFrame, f);
+    }
+  }
+
+  setCamPos(camPos: vec3) {
+    this.use();
+    if (this.unifCamPos !== -1) {
+      gl.uniform3fv(this.unifCamPos, camPos);
+    }
+  }
+
+  setNoiseParameters(step: number, scale: number, octaves: number, sinEffect: number) {
+    this.use();
+    gl.uniform1i(this.unifStep, step);
+    gl.uniform1f(this.unifScale, scale);
+    gl.uniform1i(this.unifOctaves, octaves);
+    gl.uniform1f(this.unifSinEffect, sinEffect);
+  }
+
   setGeometryColor(color: vec4) {
     this.use();
     if (this.unifColor !== -1) {
@@ -104,6 +138,6 @@ class ShaderProgram {
     if (this.attrPos != -1) gl.disableVertexAttribArray(this.attrPos);
     if (this.attrNor != -1) gl.disableVertexAttribArray(this.attrNor);
   }
-};
+}
 
 export default ShaderProgram;
