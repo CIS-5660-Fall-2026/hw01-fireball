@@ -1,10 +1,23 @@
 # HW 1: WebGL Fireball
 
 <p align="center">
-  <img width="360" height="360" src="fireball.png">
+  <img src="customFireball.png">
 </p>
-<p align="center">(source: Aidan Gideon, CIS 5660 Fall 2025)</p>
 
+Interactive Demo:
+https://nchortek.github.io/hw01-fireball/
+
+## Nathan Chortek | Submission Details
+
+### Features Implemented
+- The fireball's vertex shader displaces each vertex along a fixed tail direction as well as the vertex normal. The normal-aligned displacement is scaled by time-jittered FBM Worley noise, while the tail-aligned displacement is scaled by a combination of sine functions whose inputs are offset via time-jittered Perlin noise.
+- The vertex shader uses finite-difference to compute new normals after displacement, which are then passed to the fragment shader for lighting computations. Additionally, the vertex's displacement along the tail direction is passed to the fragment shader as well.
+- The fireball's fragment shader computes Lambertian shading using the displaced normal. It also uses the tail-aligned displacement as a `t` value for varying color and intensity, varying from head to tail.
+- The fragment shader also varies color intensity using a sine function that takes time as an input. HDR color values are used to avoid clamping issues due to intensity scaling, with the Reinhard operator used to remap HDR color values to the final fragment color.
+- To generate the background, a full-screen quad is drawn before the fireball, which is shaded using a ray direction originating at the camera and intersecting with a given pixel. This ray direction is time-jittered and then used as input into FBM Perlin noise, which determines the background's color on a per-fragment basis.
+- The interactive GUI exposes the following controls to the user: icosphere tesselation, octaves used for all instances of FBM, color (sets the fireball color gradient which in turn affects the background color), animation speed via a time scale, and a reset button to return to default values.
+- Toolbox functions used: lerp/mix, smoothstep, bias, sin/cos, Voronoi, jitter.
+ 
 ## Objective
 Get comfortable with using WebGL and its shaders to generate an interesting 3D, continuous surface using a multi-octave noise algorithm.
 
@@ -48,7 +61,7 @@ Choose one of the following options:
 2. Update README.md to contain a solid description of your project with a screenshot of some visuals, and a link to your live demo.
 3. Submit the link to your pull request on Canvas, and add a comment to your submission with a hyperlink to your live demo.
 4. Include a link to your live site.
-
+ 
 ## Resources
 - Javascript modules https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import
 - Typescript https://www.typescriptlang.org/docs/home.html
